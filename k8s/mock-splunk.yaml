@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-splunk
+  namespace: splunk-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mock-splunk
+  template:
+    metadata:
+      labels:
+        app: mock-splunk
+    spec:
+      containers:
+      - name: mock-splunk
+        image: mock-splunk:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8089
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-splunk
+  namespace: splunk-test
+spec:
+  selector:
+    app: mock-splunk
+  ports:
+  - protocol: TCP
+    port: 8089
+    targetPort: 8089

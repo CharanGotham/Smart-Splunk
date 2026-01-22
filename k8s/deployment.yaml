@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-generator
+  namespace: splunk-test
+  labels:
+    app: log-generator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: log-generator
+  template:
+    metadata:
+      labels:
+        app: log-generator
+      annotations:
+        hsbc/splunk_index_id: "xft-test_splunk_test"
+        hsbc/splunk_platform_id: "shp"
+    spec:
+      containers:
+      - name: log-generator
+        image: splunk-log-test:latest
+        imagePullPolicy: Never
+        envFrom:
+        - configMapRef:
+            name: log-generator-config
+        volumeMounts:
+        - name: logs-vol
+          mountPath: /var/log/app
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "10m"
+          limits:
+            memory: "64Mi"
+            cpu: "50m"
+      
+      # IKP-style Splunk Sidecar
+      - name: splunk-sidecar
+        image: fluent/fluentd:v1.16-1
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: SPLUNK_USER
+          value: "nikhil.vemula"
+        - name: SPLUNK_PASS
+          value: "Qawo32324@123"
+        volumeMounts:
+        - name: logs-vol
+          mountPath: /var/log/app
+        - name: sidecar-config
+          mountPath: /fluentd/etc/
+      
+      volumes:
+      - name: logs-vol
+        emptyDir: {}
+      - name: sidecar-config
+        configMap:
+          name: splunk-sidecar-config
